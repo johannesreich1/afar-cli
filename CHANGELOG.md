@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A service stopped for more than 4 hours no longer adds a new Remote Control entry to the Claude app when it starts again. Claude Code forgets a folder's environment 4 hours after its last run, so afar-cli refreshes it before each start.
+
 ## 0.4.0 - 2026-10-18
 
 - Renamed from afar-rcd to afar-cli: the command, its settings variables (AFAR_CLI_*), config and log folders (`~/.config/afar-cli`, `~/Library/Logs/afar-cli`), launchd labels (com.github.johannesreich1.afar-cli.*), the repository and the Homebrew formula. Services added with afar-rcd keep running under its labels; see "Coming from afar-rcd" in the README to move them over.

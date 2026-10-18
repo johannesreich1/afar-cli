@@ -145,6 +145,16 @@ check "build_run_args leaves --spawn out when resuming" \
   [ "$(spawn_lib "RCD_SPAWN=same-dir RCD_DIR='$T/repo' RCD_ARGS=(--session-id x); build_run_args; echo \"\${RUN_ARGS[*]}\"")" = "--session-id x" ]
 check "set_spawn moves the mode out of the arguments" \
   [ "$(lib "RCD_SPAWN='' RCD_ARGS=(--spawn=worktree --capacity 4 --spawn same-dir); set_spawn worktree; echo \"\$RCD_SPAWN \${RCD_ARGS[*]}\"")" = "worktree --capacity 4" ]
+pointer_of() { printf '%s/projects/%s/bridge-pointer.json' "$CLAUDE_CONFIG_DIR" "$(printf '%s' "$1" | sed 's/[^A-Za-z0-9]/-/g')"; }
+mkdir -p "$(dirname "$(pointer_of "$T/repo")")"
+printf '{}' >"$(pointer_of "$T/repo")"
+touch -t 202601010000 "$(pointer_of "$T/repo")"
+ln -s "$T/repo" "$T/repo-link"
+lib "RCD_DIR='$T/repo-link'; keep_environment"
+check "keep_environment refreshes the bridge pointer of the folder a link points to" \
+  [ $(($(date +%s) - $(stat -f %m "$(pointer_of "$T/repo")"))) -lt 60 ]
+lib "RCD_DIR='$T/repo2'; keep_environment"
+check "keep_environment creates no bridge pointer" [ ! -e "$(dirname "$(pointer_of "$T/repo2")")" ]
 rm -f "$T/rot.log" "$T/rot.log.1"
 seq 1 400 | sed 's/^/unique line /' | AFAR_CLI_LOG_MAX_BYTES=2000 lib "log_filter '$T/rot.log'"
 check "log_filter rotates a log that grows too big" [ -f "$T/rot.log.1" ] && [ "$(stat -f %z "$T/rot.log")" -le 2000 ]

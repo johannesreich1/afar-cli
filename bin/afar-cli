@@ -476,6 +476,19 @@ build_run_args() {
   done
 }
 
+# `claude remote-control` saves its environment in its project folder's
+# bridge-pointer.json and reuses it on the next start. It ignores a pointer
+# that has not been written for 4 hours and registers a new environment, so a
+# service stopped for longer would add another entry to the Claude app's list
+# each time it starts. Refreshing the pointer keeps one entry per folder.
+keep_environment() {
+  local dir pointer
+  dir=$(cd "$RCD_DIR" 2>/dev/null && pwd -P) || return 0
+  pointer="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/$(printf '%s' "$dir" | sed 's/[^A-Za-z0-9]/-/g')/bridge-pointer.json"
+  if [ -f "$pointer" ]; then touch "$pointer" 2>/dev/null; fi
+  return 0
+}
+
 # Sets the loaded service's spawn mode to MODE and drops any --spawn from
 # RCD_ARGS, so the config says it in one place.
 set_spawn() {
@@ -1031,6 +1044,7 @@ cmd_run() {
     started=$(date +%s)
     offset=$(file_size "$SUP_LOG")
     rm -f "$(alert_of "$name")"
+    keep_environment
     build_run_args
     log "starting claude remote-control${RUN_ARGS[*]+ ${RUN_ARGS[*]}} in $RCD_DIR"
     rm -f "$SUP_FIFO"
